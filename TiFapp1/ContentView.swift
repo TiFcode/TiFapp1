@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     // State variables for transformations
@@ -17,6 +18,8 @@ struct ContentView: View {
     
     @State private var offset: CGSize = .zero
     @State private var lastOffset: CGSize = .zero
+    
+    
     
     var body: some View {
         ZStack {Color(.black)
@@ -32,39 +35,31 @@ struct ContentView: View {
                     .scaleEffect(scale)
                     .rotationEffect(rotation)
                     .offset(offset)
-                    // Add gestures
-                    .gesture(
-                        // Magnification gesture for zoom
-                        MagnificationGesture()
-                            .onChanged { value in
-                                scale = lastScale * value
-                            }
-                            .onEnded { value in
+                    // Use UIKit gesture recognizers for proper multi-finger support
+                    .overlay(
+                        GestureHandlerView(
+                            onPinch: { newScale in
+                                scale = lastScale * newScale
+                            },
+                            onPinchEnd: {
                                 lastScale = scale
-                            }
-                    )
-                    .simultaneousGesture(
-                        // Rotation gesture
-                        RotationGesture()
-                            .onChanged { value in
-                                rotation = lastRotation + value
-                            }
-                            .onEnded { value in
+                            },
+                            onRotate: { newRotation in
+                                rotation = lastRotation + Angle(radians: newRotation)
+                            },
+                            onRotateEnd: {
                                 lastRotation = rotation
-                            }
-                    )
-                    .simultaneousGesture(
-                        // Drag gesture for panning
-                        DragGesture()
-                            .onChanged { value in
+                            },
+                            onPan: { translation in
                                 offset = CGSize(
-                                    width: lastOffset.width + value.translation.width,
-                                    height: lastOffset.height + value.translation.height
+                                    width: lastOffset.width + translation.width,
+                                    height: lastOffset.height + translation.height
                                 )
-                            }
-                            .onEnded { value in
+                            },
+                            onPanEnd: {
                                 lastOffset = offset
                             }
+                        )
                     )
                 
                 Text("Tort Mousse cu Visine")
@@ -76,6 +71,83 @@ struct ContentView: View {
         
         
 
+    }
+}
+
+// Custom gesture handler using UIKit for proper multi-finger support
+struct GestureHandlerView: UIViewRepresentable {
+    let onPinch: (CGFloat) -> Void
+    let onPinchEnd: () -> Void
+    let onRotate: (CGFloat) -> Void
+    let onRotateEnd: () -> Void
+    let onPan: (CGSize) -> Void
+    let onPanEnd: () -> Void
+    
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = true
+        view.backgroundColor = UIColor.clear
+        
+        // Create gesture recognizers
+        let pinchGesture = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(context.coordinator.handlePinch(_:)))
+        let rotateGesture = UIRotationGestureRecognizer(target: context.coordinator, action: #selector(context.coordinator.handleRotate(_:)))
+        let panGesture = UIPanGestureRecognizer(target: context.coordinator, action: #selector(context.coordinator.handlePan(_:)))
+        
+        // Set delegates
+        pinchGesture.delegate = context.coordinator
+        rotateGesture.delegate = context.coordinator
+        panGesture.delegate = context.coordinator
+        
+        // Add gestures to view
+        view.addGestureRecognizer(pinchGesture)
+        view.addGestureRecognizer(rotateGesture)
+        view.addGestureRecognizer(panGesture)
+        
+        return view
+    }
+    
+    func updateUIView(_ uiView: UIView, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    
+    class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: GestureHandlerView
+        
+        init(_ parent: GestureHandlerView) {
+            self.parent = parent
+        }
+        
+        @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+            if gesture.state == .changed {
+                parent.onPinch(gesture.scale)
+            } else if gesture.state == .ended || gesture.state == .cancelled {
+                parent.onPinchEnd()
+            }
+        }
+        
+        @objc func handleRotate(_ gesture: UIRotationGestureRecognizer) {
+            if gesture.state == .changed {
+                parent.onRotate(gesture.rotation)
+            } else if gesture.state == .ended || gesture.state == .cancelled {
+                parent.onRotateEnd()
+            }
+        }
+        
+        @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
+            if gesture.state == .changed {
+                let translation = gesture.translation(in: gesture.view)
+                parent.onPan(CGSize(width: translation.x, height: translation.y))
+            } else if gesture.state == .ended || gesture.state == .cancelled {
+                parent.onPanEnd()
+            }
+        }
+        
+        // Allow simultaneous gesture recognition
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            return true
+        }
     }
 }
 
