@@ -26,41 +26,51 @@ struct ContentView: View {
                 .ignoresSafeArea()
             VStack {
                 
-                Image("ImagineTort")
-                    .resizable()
-                    .cornerRadius(15)
-                    .aspectRatio(contentMode: .fit)
-                    .padding(/*@START_MENU_TOKEN@*/.all/*@END_MENU_TOKEN@*/)
-                    // Apply transformations
-                    .scaleEffect(scale)
-                    .rotationEffect(rotation)
-                    .offset(offset)
-                    // Use UIKit gesture recognizers for proper multi-finger support
-                    .overlay(
-                        GestureHandlerView(
-                            onPinch: { newScale in
-                                scale = lastScale * newScale
-                            },
-                            onPinchEnd: {
-                                lastScale = scale
-                            },
-                            onRotate: { newRotation in
-                                rotation = lastRotation + Angle(radians: newRotation)
-                            },
-                            onRotateEnd: {
-                                lastRotation = rotation
-                            },
-                            onPan: { translation in
-                                offset = CGSize(
-                                    width: lastOffset.width + translation.width,
-                                    height: lastOffset.height + translation.height
-                                )
-                            },
-                            onPanEnd: {
-                                lastOffset = offset
-                            }
+                ZStack {
+                    // Base image without transformations for gesture area
+                    Image("ImagineTort")
+                        .resizable()
+                        .cornerRadius(15)
+                        .aspectRatio(contentMode: .fit)
+                        .padding(/*@START_MENU_TOKEN@*/.all/*@END_MENU_TOKEN@*/)
+                        .opacity(0.01) // Nearly invisible but still receives touches
+                        .overlay(
+                            GestureHandlerView(
+                                onPinch: { newScale in
+                                    scale = lastScale * newScale
+                                },
+                                onPinchEnd: {
+                                    lastScale = scale
+                                },
+                                onRotate: { newRotation in
+                                    rotation = lastRotation + Angle(radians: newRotation)
+                                },
+                                onRotateEnd: {
+                                    lastRotation = rotation
+                                },
+                                onPan: { translation in
+                                    offset = CGSize(
+                                        width: lastOffset.width + translation.width,
+                                        height: lastOffset.height + translation.height
+                                    )
+                                },
+                                onPanEnd: {
+                                    lastOffset = offset
+                                }
+                            )
                         )
-                    )
+                    
+                    // Visible transformed image
+                    Image("ImagineTort")
+                        .resizable()
+                        .cornerRadius(15)
+                        .aspectRatio(contentMode: .fit)
+                        .padding(/*@START_MENU_TOKEN@*/.all/*@END_MENU_TOKEN@*/)
+                        .scaleEffect(scale)
+                        .rotationEffect(rotation)
+                        .offset(offset)
+                        .allowsHitTesting(false) // Don't interfere with gesture handling
+                }
                 
                 Text("Tort Mousse cu Visine")
                     .font(/*@START_MENU_TOKEN@*/.largeTitle/*@END_MENU_TOKEN@*/)
